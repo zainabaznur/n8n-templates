@@ -1,0 +1,535 @@
+{
+  "name": "Telegram AI-bot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "*"
+        ],
+        "additionalFields": {}
+      },
+      "id": "5f253bc2-ba3d-4909-b491-e0a9f69b3514",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "position": [
+        -1216,
+        592
+      ],
+      "webhookId": "51942fbb-ca0e-4ec4-9423-5fcc7d3c4281",
+      "typeVersion": 1,
+      "credentials": {
+        "telegramApi": {
+          "id": "lJnGeAlJGRixkrAe",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ $json.message?.text }}",
+        "rules": {
+          "rules": [
+            {
+              "operation": "notStartsWith",
+              "value2": "/"
+            },
+            {
+              "operation": "startsWith",
+              "value2": "/start",
+              "output": 1
+            },
+            {
+              "operation": "startsWith",
+              "value2": "=/image ",
+              "output": 2
+            }
+          ]
+        },
+        "fallbackOutput": 3
+      },
+      "id": "b42b7351-781a-497b-bf89-d30cc04d12d1",
+      "name": "CheckCommand",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -256,
+        864
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "values": {
+          "number": [
+            {
+              "name": "model_temperature",
+              "value": 0.8
+            },
+            {
+              "name": "token_length",
+              "value": 500
+            }
+          ],
+          "string": [
+            {
+              "name": "system_command",
+              "value": "=You are a friendly chatbot. User name is {{ $json?.message?.from?.first_name }}. User system language is {{ $json?.message?.from?.language_code }}. First, detect user text language. Next, provide your reply in the same language. Include several suitable emojis in your answer."
+            },
+            {
+              "name": "bot_typing",
+              "value": "={{ $json?.message?.text.startsWith('/image') ? \"upload_photo\" : \"typing\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8d250154-05be-419a-8f32-94e885113ca2",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -864,
+        592
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.message.from.id }}",
+        "text": "={{ $json.content.parts[0].text }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "a80f6bad-cb90-4965-b924-50f86aa6aa58",
+      "name": "Text reply",
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        576,
+        448
+      ],
+      "typeVersion": 1,
+      "webhookId": "9c01f858-83a8-4cae-a119-d912706303e8",
+      "credentials": {
+        "telegramApi": {
+          "id": "lJnGeAlJGRixkrAe",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendChatAction",
+        "chatId": "={{ $json.message.from.id }}",
+        "action": "={{ $json.bot_typing }}"
+      },
+      "id": "3fe21547-3224-4c48-aeff-d11097944013",
+      "name": "Send Typing action",
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        -656,
+        720
+      ],
+      "typeVersion": 1,
+      "webhookId": "ff734a80-9c86-4a4f-86a4-e0460a531240",
+      "credentials": {
+        "telegramApi": {
+          "id": "lJnGeAlJGRixkrAe",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch"
+      },
+      "id": "d74d47a4-10e1-4e17-94a7-09da2b71c707",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        -448,
+        608
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "message.text",
+              "value": "={{ $json?.message?.text || \"\" }}"
+            }
+          ]
+        },
+        "options": {
+          "dotNotation": true
+        }
+      },
+      "id": "f9d59aa0-a06b-415c-a870-1aa06bbe70f5",
+      "name": "PreProcessing",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -1040,
+        592
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "content": "## Welcome message\n### /start",
+        "height": 219.892857142857,
+        "width": 330.7863484403046
+      },
+      "id": "f615c1e5-5464-48bf-9886-5d36e39eda43",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        32,
+        512
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $json.system_command }}",
+              "role": "model"
+            },
+            {
+              "content": "=This is the first message from a user. Please welcome a new user in `{{ $json.message.from.language_code }}` language"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        96,
+        608
+      ],
+      "id": "d1293772-fe2a-46b6-8f75-a78011d92125",
+      "name": "Ucapkan Selamat Datang",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Gfq2VmBUCb5FlN2Z",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Chatbot mode by default\n### (when no command is provided)",
+        "height": 233,
+        "width": 330.5019024637719
+      },
+      "id": "cf85e848-3a2b-4a47-9457-4dfe1e92d49b",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        32,
+        224
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $json.system_command }}",
+              "role": "model"
+            },
+            {
+              "content": "={{ $json.message.text }}"
+            }
+          ]
+        },
+        "options": {
+          "maxOutputTokens": "={{ $json.token_length }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        96,
+        320
+      ],
+      "id": "91bc7ee9-fd79-4963-b912-03584278ce41",
+      "name": "Chat Mode",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Gfq2VmBUCb5FlN2Z",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Create an image\n### /image + request",
+        "height": 233.8785714285713,
+        "width": 329.7428571428562
+      },
+      "id": "2e88b8b6-4bc3-44ef-86b3-391643ca4c5f",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        32,
+        800
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash-exp-image-generation",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.0-flash-exp-image-generation"
+        },
+        "prompt": "={{ $json.message.text.split(' ').slice(1).join(' ') }}",
+        "options": {
+          "sampleCount": 1,
+          "binaryPropertyOutput": "file_gambar"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        160,
+        880
+      ],
+      "id": "acfeb56a-aeb3-4b03-b197-4a3cacb27d40",
+      "name": "Buatkan Gambar",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Gfq2VmBUCb5FlN2Z",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $('Settings').first().json.message.from.id }}",
+        "binaryData": true,
+        "binaryPropertyName": "file_gambar",
+        "additionalFields": {}
+      },
+      "id": "a5b6505e-3f70-4e6e-8b9a-47e46cc63d47",
+      "name": "Send image",
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        592,
+        880
+      ],
+      "typeVersion": 1,
+      "webhookId": "78558508-27c8-49fe-aa03-b507d0d8325a",
+      "credentials": {
+        "telegramApi": {
+          "id": "lJnGeAlJGRixkrAe",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Error fallback for unsupported commands",
+        "height": 231.22373949579838,
+        "width": 316.1071428571428
+      },
+      "id": "73a2cf10-4316-4775-b1a8-83b2814a8781",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        432,
+        1120
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.from.id }}",
+        "text": "=Sorry, {{ $json.message.from.first_name }}! This command is not supported yet. Please type some text to a chat bot or try this command:\n/image \\[your prompt]\n\nEnter the command, then space and provide your request. Example:\n\n`/image a picture or a cute little kitten with big eyes. Miyazaki studio ghibli style`",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "02197da4-95a2-4ca2-83fa-68120c0a4a20",
+      "name": "Send error message",
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        544,
+        1200
+      ],
+      "typeVersion": 1,
+      "webhookId": "f9b44feb-f23b-4b05-bcfa-7ae3a139aa24",
+      "credentials": {
+        "telegramApi": {
+          "id": "lJnGeAlJGRixkrAe",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "CheckCommand",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Send Typing action",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CheckCommand": {
+      "main": [
+        [
+          {
+            "node": "Chat Mode",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ucapkan Selamat Datang",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buatkan Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send error message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PreProcessing": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "PreProcessing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Typing action": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Ucapkan Selamat Datang": {
+      "main": [
+        [
+          {
+            "node": "Text reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Mode": {
+      "main": [
+        [
+          {
+            "node": "Text reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buatkan Gambar": {
+      "main": [
+        [
+          {
+            "node": "Send image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b22f797a-9618-4a28-b27a-30af4ae40c88",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5f0a62887f0572d4c6183368370aa5e0aeb6a021f3ce5b3e4c42d96bcf79ace1"
+  },
+  "id": "DsobqPqmwBQmhQaL",
+  "tags": [
+    {
+      "createdAt": "2025-10-14T07:14:53.807Z",
+      "updatedAt": "2025-10-14T07:14:53.807Z",
+      "id": "PIuLRUvprZ99tG90",
+      "name": "tutorial"
+    }
+  ]
+}
